@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"net"
 
 	fhttp "github.com/bogdanfinn/fhttp"
 	"github.com/bogdanfinn/fhttp/cookiejar"
@@ -44,6 +45,10 @@ func SendTLSRequest(method string, url string, headers fhttp.Header, payload []b
 	}
 	if !o.followRedirects {
 		options = append(options, tls_client.WithNotFollowRedirects())
+	}
+	if o.proxyURL == "" && !allowPrivate {
+		// HTTP/3 would connect by itself, past the dialer; it is never asked for here
+		options = append(options, tls_client.WithDialer(net.Dialer{Control: publicOnly}), tls_client.WithDisableHttp3())
 	}
 	if o.proxyURL != "" {
 		options = append(options, tls_client.WithProxyUrl(o.proxyURL))
