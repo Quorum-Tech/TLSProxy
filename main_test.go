@@ -17,7 +17,8 @@ import (
 	"github.com/bogdanfinn/fhttp/cookiejar"
 )
 
-func init() { cookies, _ = cookiejar.New(nil) }
+// the test servers are on loopback; address_test.go turns the check back on
+func init() { cookies, _ = cookiejar.New(nil); allowPrivate = true }
 
 func call(t *testing.T, body map[string]any) *httptest.ResponseRecorder {
 	t.Helper()

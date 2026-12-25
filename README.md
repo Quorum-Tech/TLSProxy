@@ -12,7 +12,13 @@ TLSPROXY_UPSTREAM_PROXY=http://u:p@h:p  # optional: the proxy a request with "pr
 go build -o tlsproxy . && ./tlsproxy
 ```
 
-Anyone who can reach TLSProxy can make it fetch any address, internal ones included, and
+A direct request connects only to public addresses. The address is checked as the connection
+is made, after the name was resolved, at the first request and at every redirect, so a name
+that changes its answer gets nowhere. A refusal is a 403, `address_not_public`. A request with
+a `proxy` is resolved by that proxy, and is not checked here. `TLSPROXY_ALLOW_PRIVATE=1` turns
+the check off, for tests against a local server.
+
+Anyone who can reach TLSProxy can make it fetch any public address and
 read its shared cookie jar. `TLSPROXY_TOKEN` requires `Authorization: Bearer <token>` on
 every endpoint. TLSProxy refuses to start on an address beyond loopback without a token,
 unless `TLSPROXY_ALLOW_UNAUTHENTICATED=1` says that something else (a firewall allowing only

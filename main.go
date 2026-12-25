@@ -32,7 +32,7 @@ var upstreamProxy = strings.TrimSpace(os.Getenv("TLSPROXY_UPSTREAM_PROXY"))
 var insecureSkipVerify = os.Getenv("TLSPROXY_INSECURE_SKIP_VERIFY") == "1"
 
 // token, when set, is required as "Authorization: Bearer <token>" on every endpoint. Anyone
-// who can reach TLSProxy can make it fetch any address (internal ones included) and read the
+// who can reach TLSProxy can make it fetch any public address and read the
 // shared cookie jar, so a server listening beyond loopback must set one, or say plainly
 // with TLSPROXY_ALLOW_UNAUTHENTICATED=1 that something else (a firewall) guards it.
 var token = os.Getenv("TLSPROXY_TOKEN")
@@ -301,6 +301,10 @@ func ProxyHandler(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Tlsproxy-Route", route)
 		// the reason, never the proxy URL: it carries a credential
 		log.Printf("request failed: route=%s host=%s", route, target.Host)
+		if errors.Is(err, errNotPublic) {
+			fail(w, 403, "address_not_public")
+			return
+		}
 		if errors.Is(err, errTooLarge) {
 			fail(w, 502, "response_too_large")
 			return
@@ -424,6 +428,9 @@ func main() {
 	http.HandleFunc("/get-cookies", guard(GetCookies))
 	http.HandleFunc("/get-all-cookies", guard(GetAllCookies))
 	log.Printf("tlsproxy on %s, chrome %d, upstream proxy %t, token %t", addr, chromeMajor, upstreamProxy != "", token != "")
+	if allowPrivate {
+		log.Printf("WARNING: TLSPROXY_ALLOW_PRIVATE=1, private addresses can be fetched; for tests only")
+	}
 	if insecureSkipVerify {
 		log.Printf("WARNING: TLSPROXY_INSECURE_SKIP_VERIFY=1, certificates are not checked; for header capture tests only")
 	}
